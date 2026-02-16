@@ -101,6 +101,7 @@ export function FinanceChatbot({ transactions }: FinanceChatbotProps) {
       content: textToSend,
       timestamp: new Date(),
     };
+    const nextConversation = [...messages, userMessage];
     setMessages((prev) => [...prev, userMessage]);
     setIsLoading(true);
 
@@ -115,7 +116,7 @@ export function FinanceChatbot({ transactions }: FinanceChatbotProps) {
           category: t.category,
           status: t.status || "cleared",
         })),
-        conversationHistory: messages.map((m) => ({
+        conversationHistory: nextConversation.map((m) => ({
           role: m.role,
           content: m.content,
         })),

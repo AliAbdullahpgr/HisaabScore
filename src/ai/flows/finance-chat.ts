@@ -3,6 +3,16 @@
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { z } from "zod";
 
+const GEMINI_MODELS = [
+  "gemini-2.5-flash",
+  "gemini-flash-latest",
+  "gemini-2.0-flash",
+  "gemini-2.0-flash-exp",
+] as const;
+
+const MAX_TRANSACTIONS_IN_PROMPT = 120;
+const MAX_HISTORY_MESSAGES = 10;
+
 const FinanceChatInputSchema = z.object({
   message: z.string().describe("User message to the finance advisor"),
   transactions: z
@@ -35,10 +45,85 @@ const FinanceChatOutputSchema = z.object({
 export type FinanceChatInput = z.infer<typeof FinanceChatInputSchema>;
 export type FinanceChatOutput = z.infer<typeof FinanceChatOutputSchema>;
 
+function sanitizeText(text: string): string {
+  return text.replace(/\s+/g, " ").trim();
+}
+
+function buildTransactionSummary(transactions: FinanceChatInput["transactions"]): {
+  summary: string;
+  shownCount: number;
+} {
+  if (transactions.length === 0) {
+    return { summary: "No transactions available yet.", shownCount: 0 };
+  }
+
+  const recentTransactions = transactions.slice(0, MAX_TRANSACTIONS_IN_PROMPT);
+  const summary = recentTransactions
+    .map(
+      (t) =>
+        `- Date: ${t.date}, Merchant: ${t.merchant}, Amount: ${t.amount}, Type: ${t.type}, Category: ${t.category}, Status: ${t.status}`
+    )
+    .join("\n");
+
+  return {
+    summary,
+    shownCount: recentTransactions.length,
+  };
+}
+
+function buildConversationHistory(
+  history: FinanceChatInput["conversationHistory"]
+): string {
+  if (!history || history.length === 0) return "";
+
+  return history
+    .slice(-MAX_HISTORY_MESSAGES)
+    .map((msg) => `${msg.role}: ${sanitizeText(msg.content)}`)
+    .join("\n");
+}
+
+async function generateWithFallback(
+  genAI: GoogleGenerativeAI,
+  prompt: string
+): Promise<string> {
+  let lastError: unknown = null;
+
+  for (const modelName of GEMINI_MODELS) {
+    try {
+      const model = genAI.getGenerativeModel({
+        model: modelName,
+        generationConfig: {
+          temperature: 0.7,
+          topP: 0.9,
+          topK: 32,
+          maxOutputTokens: 1024,
+        },
+      });
+
+      const result = await model.generateContent(prompt);
+      const text = result.response.text()?.trim();
+
+      if (!text) {
+        throw new Error(`Model ${modelName} returned an empty response`);
+      }
+
+      return text;
+    } catch (error) {
+      lastError = error;
+      console.warn(`[Finance Chat] Model ${modelName} failed`, error);
+    }
+  }
+
+  const lastErrorMessage =
+    lastError instanceof Error ? lastError.message : "Unknown error";
+  throw new Error(`All Gemini models failed. Last error: ${lastErrorMessage}`);
+}
+
 export async function chatWithFinanceAdvisor(
   input: FinanceChatInput
 ): Promise<FinanceChatOutput> {
   try {
+    const validatedInput = FinanceChatInputSchema.parse(input);
     const apiKey = process.env.GOOGLE_GENAI_API_KEY;
 
     if (!apiKey) {
@@ -47,34 +132,31 @@ export async function chatWithFinanceAdvisor(
     }
 
     const genAI = new GoogleGenerativeAI(apiKey);
-    const model = genAI.getGenerativeModel({ model: "gemini-2.0-flash-exp" });
+
+    const safeMessage = sanitizeText(validatedInput.message);
+    if (!safeMessage) {
+      return { response: "Please enter a message so I can help you." };
+    }
 
     // Build transaction summary
-    const transactionSummary =
-      input.transactions.length > 0
-        ? input.transactions
-            .map(
-              (t) =>
-                `- Date: ${t.date}, Merchant: ${t.merchant}, Amount: ${t.amount}, Type: ${t.type}, Category: ${t.category}`
-            )
-            .join("\n")
-        : "No transactions available yet.";
+    const { summary: transactionSummary, shownCount } = buildTransactionSummary(
+      validatedInput.transactions
+    );
 
     // Build conversation history
-    const conversationHistory = input.conversationHistory
-      ? input.conversationHistory
-          .map((msg) => `${msg.role}: ${msg.content}`)
-          .join("\n")
-      : "";
+    const conversationHistory = buildConversationHistory(
+      validatedInput.conversationHistory
+    );
 
     const prompt = `You are a friendly and knowledgeable personal finance advisor. Your role is to help users understand their spending habits, provide budgeting advice, and offer financial tips based on their transaction history.
 
 USER'S TRANSACTION DATA:
+Showing ${shownCount} of ${validatedInput.transactions.length} transactions for context.
 ${transactionSummary}
 
 ${conversationHistory ? `CONVERSATION HISTORY:\n${conversationHistory}\n` : ""}
 
-USER MESSAGE: ${input.message}
+USER MESSAGE: ${safeMessage}
 
 Guidelines:
 - Be conversational, friendly, and supportive
@@ -89,8 +171,7 @@ Guidelines:
 
 Respond to the user's message:`;
 
-    const result = await model.generateContent(prompt);
-    const response = result.response.text();
+    const response = await generateWithFallback(genAI, prompt);
 
     return { response };
   } catch (error) {
