@@ -1,178 +1,65 @@
-# CreditWise - Financial Passport for the Informal Economy
+# HisaabScore Documentation
 
-> **Alternative Credit Scoring powered by AI for the 2+ billion unbanked people worldwide**
+This directory contains implementation notes, deployment guides, troubleshooting records, and product documentation for HisaabScore.
 
-## 🌟 Overview
+For the main project overview, setup instructions, technology stack, and application structure, see the root [README](../README.md).
 
-CreditWise is an AI-powered platform that provides **Alternative Credit Scores** for gig workers, street vendors, freelancers, and informal economy workers who lack traditional credit history.
+## Product and Architecture
 
-Unlike FICO or VantageScore, which require credit cards and bank loans, CreditWise analyzes:
-- 📱 Mobile wallet transactions
-- 💰 Income consistency patterns
-- 💳 Bill payment history (rent, utilities)
-- 📊 Expense management
-- 📈 Financial growth trends
+- [Alternative credit scoring](ALTERNATIVE_CREDIT_SCORING.md)
+- [Dashboard implementation](DASHBOARD_IMPLEMENTATION.md)
+- [Dashboard implementation summary](DASHBOARD_IMPLEMENTATION_SUMMARY.md)
+- [Manual transaction entry](MANUAL_TRANSACTION_ENTRY.md)
+- [Production readiness summary](PRODUCTION_READY_SUMMARY.md)
+- [Security hardening summary](SECURITY_HARDENING_SUMMARY.md)
 
-## 🚀 Key Features
+## Setup and Deployment
 
-- **AI Document Processing**: Upload receipts, bills, statements → AI extracts transactions automatically
-- **Alternative Credit Scoring**: 0-1000 score based on 5 factors (not FICO)
-- **Transaction Categorization**: 12 categories with confidence scoring
-- **Real-time Dashboard**: Financial metrics and credit score visualization
-- **Mobile-First Design**: Optimized for low-end Android devices
+- [Deployment guide](DEPLOYMENT_GUIDE.md)
+- [Deploy Firestore rules](DEPLOY_FIRESTORE_RULES.md)
+- [Firebase authentication and database fix](FIREBASE_AUTH_DATABASE_FIX.md)
+- [Firebase Google authentication setup](FIREBASE_GOOGLE_AUTH_SETUP.md)
+- [Firestore index fix](FIRESTORE_INDEX_FIX.md)
+- [Data migration guide](DATA_MIGRATION_GUIDE.md)
 
-## 🎯 Why Alternative Scoring?
+## Authentication and Email Verification
 
-Traditional credit scores exclude 2 billion people because they require:
-❌ Credit cards  
-❌ Bank loans  
-❌ Mortgages  
-❌ Formal credit history  
+- [Authentication changes](AUTHENTICATION_CHANGES.md)
+- [Complete authentication flow fix](COMPLETE_AUTH_FLOW_FIX.md)
+- [Email verification login fix](EMAIL_VERIFICATION_LOGIN_FIX.md)
+- [Email verification loop fix](EMAIL_VERIFICATION_LOOP_FIX.md)
+- [Email verification troubleshooting](EMAIL_VERIFICATION_TROUBLESHOOTING.md)
+- [Resend verification guide](RESEND_VERIFICATION_GUIDE.md)
+- [Signup loop fix](SIGNUP_LOOP_FIX.md)
 
-**CreditWise includes them by evaluating:**
-✅ Income patterns from gig work  
-✅ Bill payments (rent, utilities, mobile)  
-✅ Spending discipline  
-✅ Financial growth  
-✅ Transaction diversity  
+## Document Upload and Transaction Processing
 
-## 📊 Scoring Algorithm
+- [Document upload fix](DOCUMENT_UPLOAD_FIX.md)
+- [Document upload root cause](DOCUMENT_UPLOAD_FIX_ROOT_CAUSE.md)
+- [Documents not showing fix](DOCUMENTS_NOT_SHOWING_FIX.md)
+- [Debugging transaction rendering](DEBUGGING_TRANSACTIONS_RENDERING.md)
+- [Diagnosis for zero transactions](DIAGNOSIS_0_TRANSACTIONS.md)
+- [Credit scoring fixed](CREDIT_SCORING_FIXED.md)
 
-| Factor | Weight | What It Measures |
-|--------|--------|------------------|
-| Bill Payment History | 30% | On-time rent, utilities, mobile bills |
-| Income Consistency | 25% | Regular earning patterns |
-| Expense Management | 20% | Spending discipline & savings |
-| Financial Growth | 15% | Income trend over time |
-| Transaction Diversity | 10% | Multiple income sources |
+## Testing and Audit Records
 
-**Score Range:** 0-1000 (A: 800+, B+: 700-799, B: 600-699, C: 500-599, D: <500)
+- [Testing guide](TESTING_GUIDE.md)
+- [Hackathon audit report](HACKATHON_AUDIT_REPORT.md)
+- [Hackathon quick start](HACKATHON_QUICK_START.md)
+- [Root cause analysis](ROOT_CAUSE_ANALYSIS.md)
+- [Before and after fix summary](BEFORE_AFTER_FIX.md)
 
-## 🛠️ Tech Stack
+## External Integration Notes
 
-- **Next.js 15** with App Router & Turbopack
-- **Google Genkit** + Gemini 2.5 Flash for AI
-- **Firebase** for hosting & future auth
-- **Zod** for type-safe schemas
-- **Shadcn/ui** + Tailwind CSS for design
-- **Recharts** for data visualization
+- [CORS fix guide](CORS_FIX_GUIDE.md)
+- [Google authentication fix](GOOGLE_AUTH_FIX.md)
+- [Quick fix for Google authentication](QUICK_FIX_GOOGLE_AUTH.md)
+- [Server-side fix](SERVER_SIDE_FIX.md)
+- [Fix for deployment](FIX_FOR_YOUR_DEPLOYMENT.md)
 
-## 🏃 Quick Start
+## Reference Files
 
-```bash
-# 1. Clone the repository
-git clone https://github.com/AliAbdullahpgr/CreditWise.git
-cd CreditWise
+- `creditAlgo.txt`
+- `firebaseDb_implementation_guide.md`
 
-# 2. Install dependencies
-npm install
-
-# 3. Add your API key to .env.local
-GOOGLE_GENAI_API_KEY=your_key_here
-
-# 4. Start the dev server
-npm run dev
-
-# 5. Open http://localhost:9003
-```
-
-Get your Google Genkit API key: https://aistudio.google.com/app/apikey
-
-## 📁 Project Structure
-
-```
-src/
-├── ai/
-│   ├── genkit.ts                        # AI configuration
-│   └── flows/
-│       ├── calculate-credit-score.ts    # Alternative scoring algorithm
-│       ├── categorize-transactions.ts   # 12-category classification
-│       └── extract-transactions-from-document.ts  # OCR extraction
-├── app/
-│   ├── (app)/                           # Protected routes
-│   │   ├── dashboard/                   # Main overview
-│   │   ├── documents/                   # Upload & processing
-│   │   ├── transactions/                # Transaction management
-│   │   ├── reports/                     # Credit reports
-│   │   └── settings/                    # User settings
-│   └── (auth)/                          # Login/signup (UI only)
-├── components/
-│   ├── score-gauge.tsx                  # Animated score display
-│   ├── charts.tsx                       # Financial charts
-│   ├── alternative-credit-info.tsx      # Scoring explanation
-│   └── ui/                              # Shadcn components
-└── lib/
-    ├── types.ts                         # TypeScript types
-    ├── data.ts                          # Mock demo data
-    └── utils.ts                         # Utility functions
-```
-
-## 🧪 Development
-
-```bash
-# Run dev server with Turbopack
-npm run dev
-
-# Test AI flows with Genkit UI
-npm run genkit:dev
-
-# TypeScript type checking
-npm run typecheck
-
-# Production build
-npm run build
-```
-
-## 📖 Documentation
-
-- [Alternative Credit Scoring Explained](./ALTERNATIVE_CREDIT_SCORING.md)
-- [Hackathon Quick Start Guide](./HACKATHON_QUICK_START.md)
-- [Comprehensive Audit Report](./HACKATHON_AUDIT_REPORT.md)
-
-## 🎯 Use Cases
-
-### Who Benefits?
-- 🚗 Gig workers (Uber, Lyft, delivery)
-- 🛒 Street vendors & market sellers
-- 💻 Freelancers & online sellers
-- 🏠 Domestic & construction workers
-- 📦 Small business owners
-
-### What Can They Access?
-- Microloans from alternative lenders
-- Mobile wallet credit limits
-- Merchant financing
-- Rent-to-own programs
-- P2P lending platforms
-
-## 🌍 Social Impact
-
-**Target Market:** 2+ billion unbanked/underbanked people worldwide  
-**Problem:** Traditional credit systems exclude informal economy workers  
-**Solution:** AI-powered alternative credit scoring using accessible data  
-**Impact:** Financial inclusion for previously excluded populations  
-
-## ⚠️ Important Notes
-
-- **This is NOT a FICO score** - It's an alternative scoring model
-- Designed for informal economy workers without traditional credit
-- Cannot be used for traditional bank loans or credit cards
-- Intended for alternative lenders, microfinance, and fintech platforms
-
-## 📄 License
-
-MIT License - See [LICENSE](LICENSE) for details
-
-## 🤝 Contributing
-
-Contributions welcome! See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
-
-## 📧 Contact
-
-- **Developer:** Ali Abdullah
-- **GitHub:** [@AliAbdullahpgr](https://github.com/AliAbdullahpgr)
-- **Project:** [CreditWise](https://github.com/AliAbdullahpgr/CreditWise)
-
----
-
-**Built with ❤️ for financial inclusion**
+Keep new documentation focused, dated when appropriate, and linked from this index when it becomes part of the maintained project record.
