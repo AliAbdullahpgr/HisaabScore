@@ -21,7 +21,7 @@ GOOGLE_GENAI_API_KEY=your_key_here
 NEXT_PUBLIC_APP_URL=http://localhost:9003
 
 # Firebase Client Config (Public)
-NEXT_PUBLIC_FIREBASE_API_KEY=AIzaSyCv5g4d29uFslxt3ddsNZbuHKIDQM4x88o
+NEXT_PUBLIC_FIREBASE_API_KEY=your_firebase_api_key
 NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=hisaabscore.firebaseapp.com
 NEXT_PUBLIC_FIREBASE_PROJECT_ID=hisaabscore
 NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET=hisaabscore.firebasestorage.app
