@@ -70,8 +70,8 @@ This score is not a FICO score or a replacement for a regulated credit bureau sc
 ### Installation
 
 ```bash
-git clone https://github.com/AliAbdullahpgr/CreditWise.git
-cd CreditWise
+git clone https://github.com/AliAbdullahpgr/HisaabScore.git
+cd HisaabScore
 npm install
 ```
 
