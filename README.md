@@ -1,5 +1,7 @@
 # HisaabScore
 
+**Live:** https://hisaabscore.vercel.app
+
 HisaabScore is a Next.js application for alternative credit scoring. It helps informal workers, freelancers, small merchants, and gig economy earners build a financial profile from documents and transaction records that are often excluded from traditional credit systems.
 
 The product combines document upload, AI-assisted transaction extraction, transaction management, dashboard analytics, credit score calculation, and PDF report generation.
