@@ -16,7 +16,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useUser, useAuth } from '@/firebase';
 import {
   updatePassword,
-  updateEmail,
+  verifyBeforeUpdateEmail,
   updateProfile,
   EmailAuthProvider,
   reauthenticateWithCredential,
@@ -98,11 +98,15 @@ export default function SettingsPage() {
       const credential = EmailAuthProvider.credential(user.email, emailPassword);
       await reauthenticateWithCredential(user, credential);
 
-      await updateEmail(user, newEmail);
-      
+      await verifyBeforeUpdateEmail(user, newEmail, {
+        url: `${window.location.origin}/login`,
+        handleCodeInApp: false,
+      });
+
       toast({
-        title: 'Email Updated',
-        description: 'Your email has been updated successfully.',
+        title: 'Verify your new email',
+        description:
+          'We sent a verification link to the new address. Your current email stays active until you confirm the change.',
       });
       
       setNewEmail('');

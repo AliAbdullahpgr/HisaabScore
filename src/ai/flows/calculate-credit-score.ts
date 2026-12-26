@@ -40,6 +40,36 @@ export type CalculateCreditScoreInput = z.infer<
   typeof CalculateCreditScoreInputSchema
 >;
 
+export type CreditReportHistoryMeta = {
+  transactionCount?: number;
+  periodStart?: string;
+  periodEnd?: string;
+};
+
+function truncateField(value: unknown, max: number): string | undefined {
+  if (typeof value !== "string") {
+    return undefined;
+  }
+  return value.slice(0, max);
+}
+
+function normalizeScoringInput(input: CalculateCreditScoreInput): CalculateCreditScoreInput {
+  if (!input.transactions) {
+    return input;
+  }
+
+  return {
+    ...input,
+    transactions: input.transactions.slice(0, 2000).map((transaction) => ({
+      date: truncateField(transaction.date, 32),
+      merchant: truncateField(transaction.merchant, 200),
+      amount: transaction.amount,
+      type: truncateField(transaction.type, 32),
+      category: truncateField(transaction.category, 80),
+    })),
+  };
+}
+
 const CalculateCreditScoreOutputSchema = z.object({
   creditScore: z.number().min(0).max(1000),
   riskGrade: z.string().min(1).max(8),
@@ -192,13 +222,16 @@ async function generateWithFallback(
 
 export async function calculateCreditScore(
   input: CalculateCreditScoreInput,
-  userId: string
+  userId: string,
+  historyMeta?: CreditReportHistoryMeta
 ): Promise<CalculateCreditScoreOutput> {
   if (!userId) {
     throw new Error("Authenticated user is required");
   }
 
-  const validatedInput = CalculateCreditScoreInputSchema.parse(input);
+  const validatedInput = CalculateCreditScoreInputSchema.parse(
+    normalizeScoringInput(input)
+  );
   const apiKey = process.env.GOOGLE_GENAI_API_KEY;
 
   let validated: CalculateCreditScoreOutput;
@@ -235,16 +268,21 @@ export async function calculateCreditScore(
     transactionDiversity: validatedInput.transactionDiversity,
   };
 
-  const periodStart = validatedInput.transactions?.[0]?.date || "";
+  const scoredDates = (validatedInput.transactions || [])
+    .map((transaction) => transaction.date)
+    .filter((date): date is string => Boolean(date))
+    .sort();
+  const periodStart = historyMeta?.periodStart || scoredDates[0] || "";
   const periodEnd =
-    validatedInput.transactions?.[validatedInput.transactions.length - 1]?.date ||
-    "";
+    historyMeta?.periodEnd || scoredDates[scoredDates.length - 1] || "";
+  const transactionCount =
+    historyMeta?.transactionCount ?? validatedInput.transactions?.length ?? 0;
 
   await saveCreditReport(
     userId,
     reportToSave,
     factors,
-    validatedInput.transactions?.length || 0,
+    transactionCount,
     periodStart,
     periodEnd
   );
