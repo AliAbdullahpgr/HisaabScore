@@ -2,8 +2,8 @@
 
 import { firebaseConfig } from "@/firebase/config";
 import { initializeApp, getApps, getApp, FirebaseApp } from "firebase/app";
-import { getAuth } from "firebase/auth";
-import { getFirestore } from "firebase/firestore";
+import { connectAuthEmulator, getAuth } from "firebase/auth";
+import { connectFirestoreEmulator, getFirestore } from "firebase/firestore";
 
 // IMPORTANT: DO NOT MODIFY THIS FUNCTION
 export function initializeFirebase() {
@@ -29,10 +29,33 @@ export function initializeFirebase() {
 }
 
 export function getSdks(firebaseApp: FirebaseApp) {
+  const auth = getAuth(firebaseApp);
+  const firestore = getFirestore(firebaseApp);
+
+  if (
+    typeof window !== "undefined" &&
+    process.env.NEXT_PUBLIC_USE_FIREBASE_EMULATOR === "true"
+  ) {
+    const globalFlags = globalThis as typeof globalThis & {
+      __HISAAB_AUTH_EMULATOR__?: boolean;
+      __HISAAB_FIRESTORE_EMULATOR__?: boolean;
+    };
+    if (!globalFlags.__HISAAB_AUTH_EMULATOR__) {
+      connectAuthEmulator(auth, "http://127.0.0.1:9099", {
+        disableWarnings: true,
+      });
+      globalFlags.__HISAAB_AUTH_EMULATOR__ = true;
+    }
+    if (!globalFlags.__HISAAB_FIRESTORE_EMULATOR__) {
+      connectFirestoreEmulator(firestore, "127.0.0.1", 8080);
+      globalFlags.__HISAAB_FIRESTORE_EMULATOR__ = true;
+    }
+  }
+
   return {
     firebaseApp,
-    auth: getAuth(firebaseApp),
-    firestore: getFirestore(firebaseApp),
+    auth,
+    firestore,
   };
 }
 

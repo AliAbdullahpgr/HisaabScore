@@ -34,11 +34,10 @@ import {
 import { Separator } from '@/components/ui/separator';
 import { useToast } from '@/hooks/use-toast';
 import { Progress } from '@/components/ui/progress';
-import { extractTransactionsFromDocument } from '@/ai/flows/extract-transactions-from-document';
-import { createDocument, updateDocumentStatus } from '@/lib/firebase/firestore';
 import { collection, query, where, orderBy } from 'firebase/firestore';
 import { useFirestore, useUser, useCollection, useMemoFirebase } from '@/firebase';
 import { AddTransactionDialog } from '@/components/add-transaction-dialog';
+import { authedFetch } from '@/lib/api/client';
 
 export default function DocumentsPage() {
   const { user, isUserLoading } = useUser();
@@ -136,43 +135,57 @@ export default function DocumentsPage() {
           status: 'pending',
         };
 
-        const storagePath = `documents/${user.uid}/${Date.now()}_${file.name}`;
-        const downloadUrl = `placeholder://no-storage/${storagePath}`;
+        const createResponse = await authedFetch(user, '/api/documents', {
+          method: 'POST',
+          body: JSON.stringify(newDoc),
+        });
 
-        docId = await createDocument(user.uid, newDoc, downloadUrl);
+        if (!createResponse.ok) {
+          throw new Error('Could not create document record');
+        }
+
+        const created = await createResponse.json();
+        docId = created.id;
 
         try {
           const dataUri = await fileToDataUri(file);
-          await extractTransactionsFromDocument(
-            { document: dataUri },
-            user.uid,
-            docId
+          const extractResponse = await authedFetch(
+            user,
+            '/api/extract-transactions',
+            {
+              method: 'POST',
+              body: JSON.stringify({ document: dataUri, documentId: docId }),
+            }
           );
-        } catch (aiError) {
-          const errorMessage =
-            aiError instanceof Error
-              ? aiError.message
-              : 'Unknown AI processing error';
-          await updateDocumentStatus(user.uid, docId, 'failed', 0, errorMessage);
+
+          if (!extractResponse.ok) {
+            throw new Error('Document processing failed');
+          }
+        } catch {
+          await authedFetch(user, '/api/documents/status', {
+            method: 'POST',
+            body: JSON.stringify({
+              documentId: docId,
+              status: 'failed',
+              extractedTransactionCount: 0,
+            }),
+          }).catch(() => undefined);
           toast({
             variant: 'destructive',
             title: 'AI Processing Failed',
-            description: `Could not process ${file.name}: ${errorMessage}`,
+            description: `Could not process ${file.name}. Please try again.`,
           });
         }
-      } catch (uploadError) {
+      } catch {
         if (docId) {
-          const errorMessage =
-            uploadError instanceof Error
-              ? uploadError.message
-              : 'Unknown upload error';
-          await updateDocumentStatus(
-            user.uid,
-            docId,
-            'failed',
-            0,
-            `Upload failed: ${errorMessage}`
-          );
+          await authedFetch(user, '/api/documents/status', {
+            method: 'POST',
+            body: JSON.stringify({
+              documentId: docId,
+              status: 'failed',
+              extractedTransactionCount: 0,
+            }),
+          }).catch(() => undefined);
         }
         toast({
           variant: 'destructive',
@@ -338,7 +351,7 @@ export default function DocumentsPage() {
               Use Camera to Scan (Coming Soon)
             </Button>
             {user && (
-              <AddTransactionDialog userId={user.uid}>
+              <AddTransactionDialog>
                 <Button className="w-full" size="lg" variant="outline">
                   <Plus className="mr-2 h-5 w-5" />
                   Add Manual Transaction

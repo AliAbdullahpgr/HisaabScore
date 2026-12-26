@@ -45,19 +45,26 @@ export default function LoginPage() {
   const handlePostLogin = async (
     firebaseUser: import("firebase/auth").User
   ) => {
-    // Fire-and-forget profile update - don't wait for it
-    fetch("/api/create-user-profile", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        userId: firebaseUser.uid,
-        email: firebaseUser.email,
-        displayName: firebaseUser.displayName,
-        photoURL: firebaseUser.photoURL,
-      }),
-    }).catch(() => {
-      // Silently fail - profile will be created on next login
-    });
+    firebaseUser
+      .getIdToken()
+      .then((token) =>
+        fetch("/api/create-user-profile", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            userId: firebaseUser.uid,
+            email: firebaseUser.email,
+            displayName: firebaseUser.displayName,
+            photoURL: firebaseUser.photoURL,
+          }),
+        })
+      )
+      .catch(() => {
+        // Silently fail - profile will be created on next login
+      });
 
     toast({
       title: "Login Successful",
@@ -104,12 +111,13 @@ export default function LoginPage() {
     } catch (error: any) {
       let description = "An unexpected error occurred. Please try again.";
 
-      if (error.code === "auth/invalid-credential") {
+      if (
+        error.code === "auth/invalid-credential" ||
+        error.code === "auth/user-not-found" ||
+        error.code === "auth/wrong-password" ||
+        error.code === "auth/invalid-login-credentials"
+      ) {
         description = "Invalid email or password.";
-      } else if (error.code === "auth/user-not-found") {
-        description = "No account found with this email.";
-      } else if (error.code === "auth/wrong-password") {
-        description = "Incorrect password.";
       } else if (error.code === "auth/too-many-requests") {
         description = "Too many failed login attempts. Please try again later.";
       }

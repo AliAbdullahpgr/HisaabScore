@@ -16,10 +16,11 @@ import {
   PiggyBank,
   RotateCcw,
 } from "lucide-react";
-import { chatWithFinanceAdvisor } from "@/ai/flows/finance-chat";
 import { Transaction } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { useMotionPreferences } from "@/lib/animations";
+import { useUser } from "@/firebase";
+import { authedFetch } from "@/lib/api/client";
 
 interface Message {
   role: "user" | "assistant";
@@ -84,6 +85,7 @@ export function FinanceChatbot({ transactions }: FinanceChatbotProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const { prefersReducedMotion } = useMotionPreferences();
+  const { user } = useUser();
 
   useEffect(() => {
     if (scrollRef.current) {
@@ -106,21 +108,26 @@ export function FinanceChatbot({ transactions }: FinanceChatbotProps) {
     setIsLoading(true);
 
     try {
-      const result = await chatWithFinanceAdvisor({
-        message: textToSend,
-        transactions: transactions.map((t) => ({
-          date: t.date,
-          merchant: t.merchant,
-          amount: t.amount,
-          type: t.type,
-          category: t.category,
-          status: t.status || "cleared",
-        })),
-        conversationHistory: nextConversation.map((m) => ({
-          role: m.role,
-          content: m.content,
-        })),
+      if (!user) {
+        throw new Error("Authentication required");
+      }
+
+      const response = await authedFetch(user, "/api/finance-chat", {
+        method: "POST",
+        body: JSON.stringify({
+          message: textToSend,
+          conversationHistory: nextConversation.map((m) => ({
+            role: m.role,
+            content: m.content,
+          })),
+        }),
       });
+
+      if (!response.ok) {
+        throw new Error("Chat request failed");
+      }
+
+      const result = await response.json();
 
       setMessages((prev) => [
         ...prev,

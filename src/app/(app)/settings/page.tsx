@@ -23,7 +23,7 @@ import {
   deleteUser,
 } from 'firebase/auth';
 import { Loader2, User, Mail, Lock, Trash2, RefreshCw } from 'lucide-react';
-import { resetUserData } from '@/lib/firebase/firestore';
+import { authedFetch } from '@/lib/api/client';
 import { Separator } from '@/components/ui/separator';
 import {
   AlertDialog,
@@ -190,7 +190,13 @@ export default function SettingsPage() {
       const credential = EmailAuthProvider.credential(user.email, resetPassword);
       await reauthenticateWithCredential(user, credential);
 
-      await resetUserData(user.uid);
+      const resetResponse = await authedFetch(user, '/api/reset-user-data', {
+        method: 'POST',
+        body: JSON.stringify({ userId: user.uid }),
+      });
+      if (!resetResponse.ok) {
+        throw new Error('Could not reset data.');
+      }
       
       toast({
         title: 'Data Reset Complete',
