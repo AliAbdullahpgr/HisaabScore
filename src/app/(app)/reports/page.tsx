@@ -32,6 +32,7 @@ import { collection } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { ReportViewDialog } from '@/components/report-view-dialog';
 import { useFirestore, useUser, useCollection, useMemoFirebase } from '@/firebase';
+import { authedFetch } from '@/lib/api/client';
 
 export default function ReportsPage() {
   const { user, isUserLoading } = useUser();
@@ -77,9 +78,8 @@ export default function ReportsPage() {
     setIsGenerating(true);
 
     try {
-      const response = await fetch('/api/generate-report', {
+      const response = await authedFetch(user, '/api/generate-report', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ userId: user.uid }),
       });
 
@@ -120,9 +120,8 @@ export default function ReportsPage() {
         description: 'Please wait while we prepare your report.',
       });
 
-      const response = await fetch('/api/generate-pdf', {
+      const response = await authedFetch(user, '/api/generate-pdf', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ reportId: report.id, userId: user.uid }),
       });
 

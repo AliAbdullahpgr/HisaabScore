@@ -12,6 +12,7 @@
  * Key Security Decisions:
  * - No public data:  All `list` operations are restricted to the owner of the data.
  * - Path-based ownership:  Authorization is based solely on the `request.auth.uid` and the document path, eliminating the need for `get()` calls.
+ * - Credit scores and credit reports are readable by the owner, but client writes are denied. Those records are created server-side.
  */
 rules_version = '2';
 service cloud.firestore {
@@ -101,11 +102,9 @@ service cloud.firestore {
     /**
      * @description Rule for managing user credit scores.
      * @path /users/{userId}/creditScores/{creditScoreId}
-     * @allow (create) Authenticated user can create creditScores in their own folder.
-     * @allow (get, list, update, delete) Authenticated user can access and modify their own creditScores.
-     * @deny (create) User cannot create creditScores in another user's folder.
-     * @deny (get, list, update, delete) User cannot access or modify another user's creditScores.
-     * @principle Enforces document ownership for writes.
+     * @allow (get, list) Authenticated user can read their own creditScores.
+     * @deny (create, update, delete) Clients cannot write creditScores. Server-side Admin SDK writes only.
+     * @principle Prevents client-side score forgery.
      */
     match /users/{userId}/creditScores/{creditScoreId=**} {
       function isSignedIn() {
@@ -116,12 +115,8 @@ service cloud.firestore {
         return request.auth.uid == userId;
       }
 
-      function isExistingOwner(userId) {
-        return isOwner(userId) && resource != null;
-      }
-
       allow read: if isSignedIn() && isOwner(userId);
-      allow write: if isSignedIn() && isOwner(userId);
+      allow write: if false;
     }
 
     /**
@@ -153,11 +148,9 @@ service cloud.firestore {
     /**
      * @description Rule for managing user credit reports.
      * @path /users/{userId}/creditReports/{reportId}
-     * @allow (create) Authenticated user can create credit reports in their own folder.
-     * @allow (get, list, update, delete) Authenticated user can access and modify their own credit reports.
-     * @deny (create) User cannot create credit reports in another user's folder.
-     * @deny (get, list, update, delete) User cannot access or modify another user's credit reports.
-     * @principle Enforces document ownership for writes.
+     * @allow (get, list) Authenticated user can read their own credit reports.
+     * @deny (create, update, delete) Clients cannot write credit reports. Server-side Admin SDK writes only.
+     * @principle Prevents client-side report forgery.
      */
     match /users/{userId}/creditReports/{reportId=**} {
       function isSignedIn() {
@@ -168,12 +161,8 @@ service cloud.firestore {
         return request.auth.uid == userId;
       }
 
-      function isExistingOwner(userId) {
-        return isOwner(userId) && resource != null;
-      }
-
       allow read: if isSignedIn() && isOwner(userId);
-      allow write: if isSignedIn() && isOwner(userId);
+      allow write: if false;
     }
   }
 }

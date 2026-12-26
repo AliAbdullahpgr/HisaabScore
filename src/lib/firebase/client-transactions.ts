@@ -1,12 +1,12 @@
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { getFirestore } from 'firebase/firestore';
+import { getAuth } from 'firebase/auth';
 
 /**
  * Create a manual transaction from the client side
  * Uses the client Firebase SDK instead of admin SDK
  */
 export async function createManualTransaction(
-  userId: string,
   transactionData: {
     merchant: string;
     amount: number;
@@ -15,8 +15,13 @@ export async function createManualTransaction(
     date: string;
   }
 ): Promise<string> {
+  const uid = getAuth().currentUser?.uid;
+  if (!uid) {
+    throw new Error('You must be signed in to add a transaction.');
+  }
+
   const db = getFirestore();
-  const transactionsRef = collection(db, 'users', userId, 'transactions');
+  const transactionsRef = collection(db, 'users', uid, 'transactions');
 
   const docRef = await addDoc(transactionsRef, {
     merchant: transactionData.merchant,
@@ -25,8 +30,8 @@ export async function createManualTransaction(
     category: transactionData.category,
     date: transactionData.date,
     status: 'cleared',
-    userId,
-    sourceDocumentId: 'manual', // Mark as manually entered
+    userId: uid,
+    sourceDocumentId: 'manual',
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   });
