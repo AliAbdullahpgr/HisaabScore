@@ -216,11 +216,11 @@ HisaabScore/
 │   ├── app/                   Next.js App Router pages and API routes
 │   │   ├── (auth)/            Login, signup, verification, and password reset
 │   │   ├── (app)/             Dashboard, transactions, documents, reports, settings
-│   │   └── api/               Profile, report, and PDF endpoints
+│   │   └── api/               Authenticated profile, document, scoring, chat, report, and PDF endpoints
 │   ├── components/            App chrome, charts, score gauge, and UI primitives
 │   ├── firebase/              Client Firebase initialization and hooks
 │   ├── hooks/                 Shared React hooks
-│   └── lib/                   Credit analysis, Firebase helpers, PDF generation
+│   └── lib/                   Credit analysis, auth helpers, Firebase helpers, PDF generation
 ├── firestore.rules            Per-user Firestore access rules
 ├── firestore.indexes.json     Firestore index config
 ├── firebase.json              Firebase hosting, rules, and emulator ports
@@ -240,9 +240,11 @@ HisaabScore/
 - `src/ai/flows/extract-transactions-from-document.ts` - Document-to-transaction extraction
 - `src/ai/flows/calculate-credit-score.ts` - Report scoring and Firestore persistence
 - `src/ai/flows/finance-chat.ts` - Transaction-aware finance assistant
-- `src/app/api/generate-report/route.ts` - Server report generation endpoint
-- `src/app/api/generate-pdf/route.ts` - Server PDF export endpoint
-- `firestore.rules` - Owner-only access for each user's Firestore tree
+- `src/app/api/generate-report/route.ts` - Authenticated server report generation endpoint
+- `src/app/api/generate-pdf/route.ts` - Authenticated server PDF export endpoint
+- `src/app/api/extract-transactions/route.ts` - Authenticated document extraction endpoint
+- `src/lib/auth/require-auth.ts` - Firebase ID token verification for API routes
+- `firestore.rules` - Owner-only reads; score and report writes are server-only
 
 ## Documentation
 

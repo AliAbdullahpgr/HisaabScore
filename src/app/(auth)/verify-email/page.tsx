@@ -11,6 +11,7 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { useUser, useAuth } from '@/firebase';
+import { sendEmailVerification } from 'firebase/auth';
 import { Loader2, Mail, CheckCircle2, RefreshCw } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useToast } from '@/hooks/use-toast';
@@ -22,6 +23,7 @@ export default function VerifyEmailPage() {
   const { user, isUserLoading } = useUser();
   const auth = useAuth();
   const [isChecking, setIsChecking] = useState(false);
+  const [isResending, setIsResending] = useState(false);
 
   useEffect(() => {
     // If user is already verified, redirect to dashboard
@@ -85,6 +87,44 @@ export default function VerifyEmailPage() {
       });
     } finally {
       setIsChecking(false);
+    }
+  };
+
+  const handleResendVerification = async () => {
+    if (!auth?.currentUser) {
+      toast({
+        title: 'Please Login',
+        description: 'Please log in with your email and password to resend the verification email.',
+      });
+      router.push('/login');
+      return;
+    }
+
+    setIsResending(true);
+    try {
+      await sendEmailVerification(auth.currentUser, {
+        url: `${window.location.origin}/login`,
+        handleCodeInApp: false,
+      });
+      toast({
+        title: 'Verification Email Sent',
+        description: 'Please check your inbox and spam folder for the verification link.',
+      });
+    } catch (error: unknown) {
+      const code =
+        typeof error === 'object' && error && 'code' in error
+          ? String((error as { code?: string }).code)
+          : '';
+      toast({
+        variant: 'destructive',
+        title: 'Could not resend email',
+        description:
+          code === 'auth/too-many-requests'
+            ? 'Too many requests. Please wait a few minutes and try again.'
+            : 'Please try again in a few minutes.',
+      });
+    } finally {
+      setIsResending(false);
     }
   };
 
@@ -167,6 +207,21 @@ export default function VerifyEmailPage() {
                   <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Checking...</>
                 ) : (
                   <><RefreshCw className="mr-2 h-4 w-4" /> Check Verification Status</>
+                )}
+              </Button>
+            )}
+
+            {user && (
+              <Button
+                onClick={handleResendVerification}
+                disabled={isResending}
+                variant="outline"
+                className="w-full"
+              >
+                {isResending ? (
+                  <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Sending...</>
+                ) : (
+                  <><Mail className="mr-2 h-4 w-4" /> Resend Verification Email</>
                 )}
               </Button>
             )}

@@ -185,7 +185,7 @@ function TransactionsPageContent() {
               View and manage all your income and expenses.
             </CardDescription>
           </div>
-          {user && <AddTransactionDialog userId={user.uid} />}
+          {user && <AddTransactionDialog />}
         </div>
       </CardHeader>
       <CardContent>

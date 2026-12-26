@@ -1,43 +1,50 @@
 import { NextRequest, NextResponse } from "next/server";
+import {
+  isNextResponse,
+  requireFirebaseUser,
+} from "@/lib/auth/require-auth";
 
-// Force dynamic rendering to prevent build-time execution
 export const dynamic = "force-dynamic";
 
-/**
- * API endpoint to create or update user profile after authentication
- * This is called from the client after successful Google login/signup
- */
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json();
-    const { userId, email, displayName, photoURL } = body;
+    const body = await request.json().catch(() => ({}));
+    const { userId, displayName, photoURL } = body ?? {};
 
-    if (!userId || !email) {
+    const authResult = await requireFirebaseUser(request, userId);
+    if (isNextResponse(authResult)) {
+      return authResult;
+    }
+
+    const email = authResult.email;
+    if (!email) {
       return NextResponse.json(
-        { error: "Missing required fields: userId and email" },
+        { message: "Authenticated account is missing an email address" },
         { status: 400 }
       );
     }
 
+    const safeDisplayName =
+      typeof displayName === "string" ? displayName.slice(0, 120) : null;
+    const safePhotoURL =
+      typeof photoURL === "string" ? photoURL.slice(0, 2048) : null;
+
     const { createOrUpdateUserProfile } = await import(
-      "@/lib/firebase/firestore"
+      "@/lib/firebase/admin-firestore"
     );
-    await createOrUpdateUserProfile(userId, {
+    await createOrUpdateUserProfile(authResult.uid, {
       email,
-      displayName: displayName || null,
-      photoURL: photoURL || null,
+      displayName: safeDisplayName,
+      photoURL: safePhotoURL,
     });
 
     return NextResponse.json({
       success: true,
       message: "User profile created/updated successfully",
     });
-  } catch (error) {
+  } catch {
     return NextResponse.json(
-      {
-        error: "Failed to create/update user profile",
-        details: error instanceof Error ? error.message : "Unknown error",
-      },
+      { message: "Failed to create or update user profile" },
       { status: 500 }
     );
   }

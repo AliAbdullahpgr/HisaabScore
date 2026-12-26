@@ -84,9 +84,13 @@ export default function SignupPage() {
 
       // Create user profile in Firestore
       try {
+        const token = await user.getIdToken();
         await fetch("/api/create-user-profile", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
           body: JSON.stringify({
             userId: user.uid,
             email: user.email,

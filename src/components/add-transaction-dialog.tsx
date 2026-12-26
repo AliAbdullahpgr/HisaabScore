@@ -47,13 +47,11 @@ const EXPENSE_CATEGORIES = [
 ];
 
 interface AddTransactionDialogProps {
-  userId: string;
   onTransactionAdded?: () => void;
   children?: React.ReactNode;
 }
 
 export function AddTransactionDialog({
-  userId,
   onTransactionAdded,
   children,
 }: AddTransactionDialogProps) {
@@ -102,7 +100,7 @@ export function AddTransactionDialog({
     setIsSubmitting(true);
 
     try {
-      await createManualTransaction(userId, {
+      await createManualTransaction({
         merchant: formData.merchant.trim(),
         amount: parseFloat(formData.amount),
         type: formData.type,
@@ -127,7 +125,6 @@ export function AddTransactionDialog({
       setOpen(false);
       onTransactionAdded?.();
     } catch (error) {
-      console.error('Error adding transaction:', error);
       toast({
         variant: 'destructive',
         title: 'Error',

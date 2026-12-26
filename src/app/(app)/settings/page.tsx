@@ -16,14 +16,14 @@ import { useToast } from '@/hooks/use-toast';
 import { useUser, useAuth } from '@/firebase';
 import {
   updatePassword,
-  updateEmail,
+  verifyBeforeUpdateEmail,
   updateProfile,
   EmailAuthProvider,
   reauthenticateWithCredential,
   deleteUser,
 } from 'firebase/auth';
 import { Loader2, User, Mail, Lock, Trash2, RefreshCw } from 'lucide-react';
-import { resetUserData } from '@/lib/firebase/firestore';
+import { authedFetch } from '@/lib/api/client';
 import { Separator } from '@/components/ui/separator';
 import {
   AlertDialog,
@@ -98,11 +98,15 @@ export default function SettingsPage() {
       const credential = EmailAuthProvider.credential(user.email, emailPassword);
       await reauthenticateWithCredential(user, credential);
 
-      await updateEmail(user, newEmail);
-      
+      await verifyBeforeUpdateEmail(user, newEmail, {
+        url: `${window.location.origin}/login`,
+        handleCodeInApp: false,
+      });
+
       toast({
-        title: 'Email Updated',
-        description: 'Your email has been updated successfully.',
+        title: 'Verify your new email',
+        description:
+          'We sent a verification link to the new address. Your current email stays active until you confirm the change.',
       });
       
       setNewEmail('');
@@ -190,7 +194,13 @@ export default function SettingsPage() {
       const credential = EmailAuthProvider.credential(user.email, resetPassword);
       await reauthenticateWithCredential(user, credential);
 
-      await resetUserData(user.uid);
+      const resetResponse = await authedFetch(user, '/api/reset-user-data', {
+        method: 'POST',
+        body: JSON.stringify({ userId: user.uid }),
+      });
+      if (!resetResponse.ok) {
+        throw new Error('Could not reset data.');
+      }
       
       toast({
         title: 'Data Reset Complete',
