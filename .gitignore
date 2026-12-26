@@ -9,13 +9,7 @@
 !.yarn/plugins
 !.yarn/releases
 !.yarn/versions
-.github
-.yarnrc.yml
-.yarnclean
-.pnpmfile.cjs
-.pnpm-lock.yaml
-.github/*
-.github
+
 # testing
 /coverage
 
@@ -29,6 +23,11 @@
 # misc
 .DS_Store
 *.pem
+*.p12
+*.key
+serviceAccount*.json
+*-firebase-adminsdk-*.json
+credentials.json
 
 # debug
 npm-debug.log*
@@ -43,12 +42,19 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
+# genkit
 .genkit/*
-.env*
+
+# secrets and local env files
+.env
+.env.*
+!.env.example
 
 # firebase
 firebase-debug.log
+firestore-debug.log
+ui-debug.log
+.firebase/
 
 # Development and testing files (not for production)
 /not-for-production/
-firestore-debug.log

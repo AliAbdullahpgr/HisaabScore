@@ -53,6 +53,43 @@ const CalculateCreditScoreOutputSchema = z.object({
 });
 export type CalculateCreditScoreOutput = z.infer<typeof CalculateCreditScoreOutputSchema>;
 
+function gradeFromScore(score: number): string {
+  if (score >= 800) return 'A';
+  if (score >= 700) return 'B+';
+  if (score >= 600) return 'B';
+  if (score >= 500) return 'C';
+  return 'D';
+}
+
+function calculateDeterministicScore(
+  input: CalculateCreditScoreInput
+): CalculateCreditScoreOutput {
+  const weighted =
+    input.billPaymentHistory * 0.3 +
+    input.incomeConsistency * 0.25 +
+    input.expenseManagement * 0.2 +
+    input.financialGrowth * 0.15 +
+    input.transactionDiversity * 0.1;
+  const creditScore = Math.round(Math.max(0, Math.min(1000, weighted * 10)));
+  const riskGrade = gradeFromScore(creditScore);
+
+  return {
+    creditScore,
+    riskGrade,
+    scoreBreakdown: [
+      `Bill Payment History: ${input.billPaymentHistory}/100 × 30%`,
+      `Income Consistency: ${input.incomeConsistency}/100 × 25%`,
+      `Expense Management: ${input.expenseManagement}/100 × 20%`,
+      `Financial Growth: ${input.financialGrowth}/100 × 15%`,
+      `Transaction Diversity: ${input.transactionDiversity}/100 × 10%`,
+      `Weighted score scaled to 0-1000: ${creditScore} (Grade ${riskGrade}).`,
+    ].join(' '),
+    recommendations:
+      'Keep utility and rent payments regular, record income consistently, and upload additional bills or receipts to strengthen the alternative credit profile.',
+    scoreType: 'Alternative Credit Score',
+  };
+}
+
 function buildPrompt(input: CalculateCreditScoreInput): string {
   return `You are an AI credit analyst specializing in Alternative Credit Scoring for the informal economy.
 
@@ -166,27 +203,30 @@ export async function calculateCreditScore(
 ): Promise<CalculateCreditScoreOutput> {
   try {
     const apiKey = process.env.GOOGLE_GENAI_API_KEY;
-    
+    let validated: CalculateCreditScoreOutput;
+
     if (!apiKey) {
-      throw new Error('GOOGLE_GENAI_API_KEY is not configured');
+      console.warn(
+        '[Calculate Credit Score] GOOGLE_GENAI_API_KEY is not configured; using the deterministic local scoring model'
+      );
+      validated = CalculateCreditScoreOutputSchema.parse(
+        calculateDeterministicScore(input)
+      );
+    } else {
+      console.log('[Calculate Credit Score] Initializing Google AI...');
+      const genAI = new GoogleGenerativeAI(apiKey);
+
+      const prompt = buildPrompt(input);
+      console.log('[Calculate Credit Score] Sending request to Gemini...');
+
+      const response = await generateWithFallback(genAI, prompt);
+
+      console.log('[Calculate Credit Score] Received response:', response.substring(0, 200));
+
+      const output = JSON.parse(response) as CalculateCreditScoreOutput;
+      validated = CalculateCreditScoreOutputSchema.parse(output);
+      console.log('[Calculate Credit Score] Validated output:', validated);
     }
-
-    console.log('[Calculate Credit Score] Initializing Google AI...');
-    const genAI = new GoogleGenerativeAI(apiKey);
-
-    const prompt = buildPrompt(input);
-    console.log('[Calculate Credit Score] Sending request to Gemini...');
-    
-    const response = await generateWithFallback(genAI, prompt);
-    
-    console.log('[Calculate Credit Score] Received response:', response.substring(0, 200));
-    
-    // Parse the JSON response
-    const output = JSON.parse(response) as CalculateCreditScoreOutput;
-    
-    // Validate the output
-    const validated = CalculateCreditScoreOutputSchema.parse(output);
-    console.log('[Calculate Credit Score] Validated output:', validated);
 
     // Save the report to Firestore
     if (userId && validated) {
