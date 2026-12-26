@@ -34,8 +34,8 @@ export async function POST(request: NextRequest) {
     );
     await createOrUpdateUserProfile(authResult.uid, {
       email,
-      displayName: safeDisplayName,
-      photoURL: safePhotoURL,
+      displayName: safeDisplayName ?? undefined,
+      photoURL: safePhotoURL ?? undefined,
     });
 
     return NextResponse.json({
