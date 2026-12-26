@@ -1,17 +1,16 @@
 'use client';
 
 import {
-  getAuth,
   onAuthStateChanged,
   GoogleAuthProvider,
   signInWithPopup,
   signOut,
   type User,
 } from 'firebase/auth';
-import { app } from './config';
+import { initializeFirebase } from '@/firebase';
 import { useEffect, useState } from 'react';
 
-export const auth = getAuth(app);
+export const auth = initializeFirebase().auth;
 
 export const googleProvider = new GoogleAuthProvider();
 
